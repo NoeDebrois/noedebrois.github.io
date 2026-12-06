@@ -66,6 +66,17 @@
   image: images/projects/blood-cells.jpg
   categories: [Deep learning, Python]
 
+- title: "Mars Terrain Segmentation"
+  subtitle: "Semantic segmentation from scratch"
+  description: >
+    Labels every pixel of Mars surface images as soil, bedrock, sand or big rock, with no pretrained weights. The
+    pipeline cleans the planted outliers and handles big rocks covering only 0.12% of the pixels with a weighted
+    cross-entropy, Dice and focal loss. Models: U-Net with deep supervision, then HRNet-OCR, which scored 0.688 mean
+    IoU on the hidden Kaggle test set.
+  path: https://github.com/NoeDebrois/Mars-Terrain-Segmentation
+  image: images/projects/mars-segmentation.jpg
+  categories: [Deep learning, Python]
+
 - title: "Radiation Anomaly Detection"
   subtitle: "Matrix Profile and LSTM on a gamma dose-rate signal"
   description: >
