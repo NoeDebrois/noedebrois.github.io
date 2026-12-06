@@ -60,8 +60,8 @@
   subtitle: "Transfer learning and fine-tuning"
   description: >
     Classifies blood cell images into 8 classes. The pipeline cleans the planted outliers and duplicates, augments the
-    data with AugMix and RandAugment, then fine-tunes MobileNetV3, InceptionResNetV2 and EfficientNetV2. Grad-CAM
-    shows what the network looks at.
+    data with AugMix and RandAugment, then fine-tunes MobileNetV3, InceptionResNetV2 and EfficientNetV2. A stacked
+    ensemble of the three reached 0.88 accuracy on the hidden Kaggle test set. Grad-CAM shows what the network looks at.
   path: https://github.com/NoeDebrois/Blood-Cell-Classification-CNN
   image: images/projects/blood-cells.jpg
   categories: [Deep learning, Python]
