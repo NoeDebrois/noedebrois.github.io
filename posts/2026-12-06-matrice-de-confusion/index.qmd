@@ -1,0 +1,363 @@
+---
+title: "Comprendre la matrice de confusion (et le score F1)"
+description: "Exactitude, rappel, précision, spécificité et F1 expliqués sur un exemple concret : un modèle qui détecte les personnes sans casque."
+date: 2026-12-06
+categories: [machine learning, classification, en français]
+lang: fr
+css: styles.css
+image: histogramme.png
+---
+
+::: {.cm-article}
+::: {.cm-card}
+## 1. Le contexte
+
+```{=html}
+<p>Notre modèle regarde des photos et répond à une seule question : <strong>« cette personne porte-t-elle un casque ? »</strong></p>
+<p>On lui a montré <strong>183 photos</strong> qu'il n'avait jamais vues pendant l'entraînement. C'est le jeu de <strong>test</strong>. Pour chacune, on connaît la vraie réponse et on la compare à ce que le modèle a dit.</p>
+```
+:::
+
+::: {.cm-card}
+## 2. Lire le tableau
+
+```{=html}
+<ul>
+  <li><strong>Les lignes</strong> donnent la réalité (ce qu'il y avait vraiment sur la photo).</li>
+  <li><strong>Les colonnes</strong> donnent la prédiction (ce que le modèle a répondu).</li>
+</ul>
+<table class="matrix">
+  <tr>
+    <th></th>
+    <th>Le modèle dit « Casque »</th>
+    <th>Le modèle dit « Sans casque »</th>
+  </tr>
+  <tr>
+    <th class="row">En vrai : Casque<br><small>(123 photos)</small></th>
+    <td class="ok"><span class="big">113</span>✅ bonnes réponses<span class="abbr">Vrais négatifs (VN)</span></td>
+    <td class="ko"><span class="big">10</span>❌ fausses alertes<span class="abbr">Faux positifs (FP)</span></td>
+  </tr>
+  <tr>
+    <th class="row">En vrai : Sans casque<br><small>(60 photos)</small></th>
+    <td class="ko"><span class="big">12</span>❌ ratés<span class="abbr">Faux négatifs (FN)</span></td>
+    <td class="ok"><span class="big">48</span>✅ bonnes réponses<span class="abbr">Vrais positifs (VP)</span></td>
+  </tr>
+</table>
+<p style="font-size:0.9rem;color:var(--muted)">Les noms VP, VN, FP et FN sont expliqués en détail dans la section 3.</p>
+<p>👉 <strong>La diagonale</strong> (113 et 48), ce sont les bonnes réponses. <strong>Les deux autres cases</strong> (10 et 12), ce sont les erreurs.</p>
+```
+:::
+
+::: {.cm-card}
+## 3. Deux erreurs qui n'ont pas la même gravité
+
+```{=html}
+<p>C'est l'idée la plus importante. Imagine que le modèle est un <strong>commissaire de course sur un triathlon</strong>, posté à la sortie de la zone de transition nage-vélo. Son rôle : vérifier que chaque participant a bien mis son casque avant de partir à vélo, pour des raisons de sécurité.</p>
+<ul>
+  <li><strong>Les 10 « fausses alertes »</strong> : le commissaire arrête un triathlète qui <em>avait</em> bien son casque. C'est agaçant pour l'athlète, qui perd quelques secondes, mais ce n'est pas grave.</li>
+  <li><strong>Les 12 « ratés »</strong> : le commissaire laisse partir à vélo un triathlète qui <em>n'avait pas</em> de casque. <strong>Là c'est dangereux</strong> : en cas de chute, il n'est pas protégé. C'est précisément ce qu'on voulait éviter.</li>
+</ul>
+<p>Comme ce qu'on cherche à détecter, c'est l'absence de casque, on appelle « Sans casque » la <strong>classe positive</strong> (positif = « l'alarme sonne »). On obtient alors le vocabulaire classique :</p>
+<table>
+  <tr>
+    <th>Nom</th>
+    <th>Dans notre exemple</th>
+    <th class="num">Valeur</th>
+  </tr>
+  <tr>
+    <td><strong>Vrais positifs (VP)</strong></td>
+    <td>Le modèle prédit la classe <strong>positive</strong> (sans casque) et <span class="tag-ok">cela correspond à la réalité</span> : la personne n'a vraiment pas de casque.</td>
+    <td class="num"><strong>48</strong></td>
+  </tr>
+  <tr>
+    <td><strong>Faux négatifs (FN)</strong></td>
+    <td>Le modèle prédit la classe <strong>négative</strong> (avec casque) mais <span class="tag-ko">c'est faux</span> : en réalité, la personne n'a pas de casque. C'est un raté.</td>
+    <td class="num"><strong>12</strong></td>
+  </tr>
+  <tr>
+    <td><strong>Faux positifs (FP)</strong></td>
+    <td>Le modèle prédit la classe <strong>positive</strong> (sans casque) mais <span class="tag-ko">c'est faux</span> : en réalité, la personne porte un casque. C'est une fausse alerte.</td>
+    <td class="num"><strong>10</strong></td>
+  </tr>
+  <tr>
+    <td><strong>Vrais négatifs (VN)</strong></td>
+    <td>Le modèle prédit la classe <strong>négative</strong> (avec casque) et <span class="tag-ok">cela correspond à la réalité</span> : la personne porte bien un casque.</td>
+    <td class="num"><strong>113</strong></td>
+  </tr>
+</table>
+<div class="callout">« Vrai/Faux » dit si le modèle a eu raison. « Positif/Négatif » dit ce qu'il a répondu.</div>
+```
+:::
+
+::: {.cm-card}
+## 4. Les métriques, une par une
+
+```{=html}
+<h3>🎯 L'exactitude (accuracy) : « combien de fois a-t-il eu raison au total ? »</h3>
+<div class="formula general"><span class="label">Formule générale</span>Exactitude = (VP + VN) / (VP + VN + FP + FN)</div>
+<div class="formula question"><span class="label">À quelle question répond cette métrique ?</span>Sur l'ensemble des triathlètes passés devant le commissaire (c'est pour cela qu'on a au dénominateur tous les cas possibles : VP + VN + FP + FN), dans quelle proportion a-t-il pris la bonne décision (c'est-à-dire arrêter ceux sans casque (VP) et laisser passer ceux qui en ont un (VN)) ?</div>
+<div class="formula"><span class="label">Dans notre exemple</span>(113 + 48) / 183 = <strong>88 %</strong></div>
+<p>C'est la plus intuitive, mais elle <strong>peut tromper</strong>. Il y a deux fois plus de photos avec casque (123) que sans (60). Un modèle complètement idiot qui répondrait <strong>toujours « Casque »</strong> aurait déjà 123/183 = <strong>67 %</strong> d'exactitude, sans jamais détecter une seule personne en danger.</p>
+<p>👉 Les 88 % ne valent donc pas 88 % sur 100 « dans l'absolu ». Il faut regarder plus finement, en deux temps :</p>
+<ul>
+  <li><strong>Comparer au 67 %.</strong> C'est la vraie barre de départ, le score qu'on obtient « gratuitement » sans rien apprendre. Le modèle fait donc <strong>21 points de mieux</strong> que le modèle idiot : il a bien appris quelque chose, mais moins que ce que les 88 % laissent croire.</li>
+  <li><strong>Regarder séparément chaque type d'erreur.</strong> L'exactitude mélange tout dans un seul chiffre. Les 22 erreurs (10 fausses alertes + 12 ratés) comptent pareil, alors que les ratés sont bien plus graves. Et comme les triathlètes sans casque sont minoritaires, ces ratés « se noient » dans la masse des bonnes réponses. Pour les faire apparaître, il faut des métriques qui se concentrent sur <strong>un groupe précis</strong> de triathlètes. C'est exactement ce que font le rappel, la précision et la spécificité ci-dessous.</li>
+</ul>
+
+<h3>🔍 Le rappel (recall) : « parmi les gens sans casque, combien en a-t-il repéré ? »</h3>
+<div class="formula general"><span class="label">Formule générale</span>Rappel = VP / (VP + FN)</div>
+<div class="formula question"><span class="label">À quelle question répond cette métrique ?</span>Parmi tous les triathlètes réellement sortis sans casque (c'est pour cela qu'on a au dénominateur VP + FN : ceux qu'il a arrêtés et ceux qu'il a ratés), quelle proportion le commissaire a-t-il réussi à arrêter (VP) ?</div>
+<div class="formula"><span class="label">Dans notre exemple</span>48 / (48 + 12) = 48 / 60 = <strong>80 %</strong></div>
+<p>On se place du point de vue de <strong>la réalité</strong> (la 2<sup>e</sup> ligne du tableau). Sur 60 personnes réellement en danger, il en attrape 48 et en <strong>laisse passer 12</strong>, soit 1 sur 5.</p>
+<p>C'est la métrique qui compte quand <strong>rater coûte cher</strong> : sécurité, dépistage médical, détection de fraude.</p>
+
+<h3>✔️ La précision : « quand il sonne l'alarme, a-t-il raison ? »</h3>
+<div class="formula general"><span class="label">Formule générale</span>Précision = VP / (VP + FP)</div>
+<div class="formula question"><span class="label">À quelle question répond cette métrique ?</span>Parmi tous les triathlètes que le commissaire a arrêtés (c'est pour cela qu'on a au dénominateur VP + FP : les arrêts justifiés et les fausses alertes), quelle proportion n'avait vraiment pas de casque (VP) ?</div>
+<div class="formula"><span class="label">Dans notre exemple</span>48 / (48 + 10) = 48 / 58 = <strong>83 %</strong></div>
+<p>Cette fois on se place du point de vue <strong>du modèle</strong> (la 2<sup>e</sup> colonne). Il a crié « Sans casque ! » 58 fois, et c'était justifié 48 fois.</p>
+<p>C'est la métrique qui compte quand <strong>les fausses alertes coûtent cher</strong>. Par exemple un filtre anti-spam : on ne veut surtout pas qu'un vrai mail important finisse dans les spams.</p>
+
+<h3>🛡️ La spécificité : « les gens en règle, les laisse-t-il tranquilles ? »</h3>
+<div class="formula general"><span class="label">Formule générale</span>Spécificité = VN / (VN + FP)</div>
+<div class="formula question"><span class="label">À quelle question répond cette métrique ?</span>Parmi tous les triathlètes qui portaient bien leur casque (c'est pour cela qu'on a au dénominateur VN + FP : ceux qu'il a laissés partir et ceux qu'il a arrêtés à tort), quelle proportion le commissaire a-t-il laissé partir sans les arrêter (VN) ?</div>
+<div class="formula"><span class="label">Dans notre exemple</span>113 / (113 + 10) = 113 / 123 = <strong>92 %</strong></div>
+<p>C'est le pendant du rappel, mais pour l'autre classe. Sur 123 personnes avec casque, il n'en embête que 10.</p>
+```
+:::
+
+::: {.cm-card}
+## 5. Précision et rappel tirent en sens inverse
+
+```{=html}
+<p>C'est l'intuition clé. Imagine un bouton qui règle la <strong>sensibilité</strong> du modèle.</p>
+<p>Ce bouton existe vraiment : c'est le <strong>seuil de décision</strong>. En réalité, le modèle ne répond pas directement « Casque » ou « Sans casque ». Pour chaque photo, il donne une <strong>probabilité</strong>, par exemple « je suis sûr à 73 % que ce triathlète n'a pas de casque ». C'est <strong>toi qui fixes le seuil</strong> à partir duquel cette probabilité se transforme en décision. Par défaut, il est souvent à 50 % : au-dessus, le modèle dit « Sans casque », en dessous il dit « Casque ».</p>
+<p>Dans le code, c'est exactement cette ligne, dans la cellule qui génère la matrice de confusion :</p>
+<pre class="code">y_pred = (y_pred_probs <span class="hl">&gt; 0.5</span>).astype(int).flatten()</pre>
+<ul>
+  <li><code>y_pred_probs</code> : les probabilités données par le modèle, une par photo. C'est la probabilité que le triathlète soit <strong>sans casque</strong> (la classe 1 dans le code).</li>
+  <li><code>&gt; 0.5</code> : <strong>le seuil</strong>. Toutes les photos au-dessus de 50 % deviennent « Sans casque » (1), les autres « Casque » (0).</li>
+  <li><code>.astype(int).flatten()</code> : de la simple mise en forme. On transforme les Vrai/Faux en 1/0 et on range le tout dans une liste.</li>
+</ul>
+<p>C'est ce <code>y_pred</code> qui sert ensuite à construire la matrice de confusion. Pour tester un autre seuil, il suffit de remplacer <code>0.5</code> par une autre valeur (par exemple <code>0.3</code>) et de relancer la cellule.</p>
+<div class="callout">Si tu changes le seuil, certaines photos changent de case. Tu peux donc <strong>regénérer la matrice de confusion</strong> pour ce nouveau seuil, et toutes les métriques (rappel, précision, F1…) changent avec elle, <strong>sans réentraîner le modèle</strong>.</div>
+<ul>
+  <li><strong>Seuil bas, modèle très sensible</strong> (par exemple 20 % : il sonne au moindre doute) : il rate très peu de monde, donc <strong>le rappel monte</strong>. Mais il fait beaucoup de fausses alertes, donc <strong>la précision baisse</strong>.</li>
+  <li><strong>Seuil haut, modèle très prudent</strong> (par exemple 90 % : il ne sonne que s'il est sûr) : peu de fausses alertes, donc <strong>la précision monte</strong>. Mais il laisse passer plus de monde, donc <strong>le rappel baisse</strong>.</li>
+</ul>
+
+<h3>Illustration avec notre modèle</h3>
+<p>Voici les matrices de confusion obtenues avec <strong>le même modèle</strong>, en changeant seulement le seuil dans la ligne de code ci-dessus.</p>
+<div class="matrix-pair">
+  <div>
+    <p class="matrix-title">Seuil à 20 % (très sensible)</p>
+    <table class="matrix small">
+      <tr><th></th><th>Dit « Casque »</th><th>Dit « Sans casque »</th></tr>
+      <tr>
+        <th class="row">En vrai : Casque</th>
+        <td class="ok"><span class="big">104</span><span class="abbr">VN</span></td>
+        <td class="ko"><span class="big">19</span><span class="abbr">FP</span></td>
+      </tr>
+      <tr>
+        <th class="row">En vrai : Sans casque</th>
+        <td class="ko"><span class="big">3</span><span class="abbr">FN</span></td>
+        <td class="ok"><span class="big">57</span><span class="abbr">VP</span></td>
+      </tr>
+    </table>
+    <p class="matrix-note">Seulement <strong>3 ratés</strong> au lieu de 12, mais <strong>19 fausses alertes</strong> au lieu de 10.</p>
+  </div>
+  <div>
+    <p class="matrix-title">Seuil à 90 % (très prudent)</p>
+    <table class="matrix small">
+      <tr><th></th><th>Dit « Casque »</th><th>Dit « Sans casque »</th></tr>
+      <tr>
+        <th class="row">En vrai : Casque</th>
+        <td class="ok"><span class="big">122</span><span class="abbr">VN</span></td>
+        <td class="ko"><span class="big">1</span><span class="abbr">FP</span></td>
+      </tr>
+      <tr>
+        <th class="row">En vrai : Sans casque</th>
+        <td class="ko"><span class="big">29</span><span class="abbr">FN</span></td>
+        <td class="ok"><span class="big">31</span><span class="abbr">VP</span></td>
+      </tr>
+    </table>
+    <p class="matrix-note">Une seule fausse alerte, mais <strong>29 ratés</strong> : la moitié des triathlètes sans casque partent à vélo.</p>
+  </div>
+</div>
+
+<p>En comparant les trois seuils :</p>
+<table>
+  <tr>
+    <th>Seuil</th>
+    <th class="num">Ratés (FN)</th>
+    <th class="num">Fausses alertes (FP)</th>
+    <th class="num">Rappel</th>
+    <th class="num">Précision</th>
+    <th class="num">Exactitude</th>
+    <th class="num">F1</th>
+  </tr>
+  <tr><td>20 % (sensible)</td><td class="num">3</td><td class="num">19</td><td class="num"><strong>95 %</strong></td><td class="num">75 %</td><td class="num">88 %</td><td class="num"><strong>84 %</strong></td></tr>
+  <tr><td>50 % (par défaut)</td><td class="num">12</td><td class="num">10</td><td class="num">80 %</td><td class="num">83 %</td><td class="num">88 %</td><td class="num">81 %</td></tr>
+  <tr><td>90 % (prudent)</td><td class="num">29</td><td class="num">1</td><td class="num">52 %</td><td class="num"><strong>97 %</strong></td><td class="num">84 %</td><td class="num">67 %</td></tr>
+</table>
+<ul>
+  <li>On voit bien la bascule : quand le rappel monte, la précision baisse, et inversement.</li>
+  <li>À 20 % et à 50 %, <strong>l'exactitude est identique (88 %)</strong>, alors que les erreurs ne sont pas du tout les mêmes : 3 ratés d'un côté, 12 de l'autre. C'est une nouvelle preuve que l'exactitude seule ne suffit pas.</li>
+  <li>Le F1, lui, fait la différence : il est le plus bas à 90 %, où le modèle est très déséquilibré (précision excellente mais rappel faible). On définit le F1 juste en dessous, dans la section 6.</li>
+</ul>
+<p>On ne peut pas facilement avoir les deux au maximum. Il faut choisir selon ce qui coûte le plus cher <strong>dans la vraie vie</strong>.</p>
+```
+:::
+
+::: {.cm-card}
+## 6. Le score F1 : un seul chiffre pour résumer les deux
+
+```{=html}
+<p>Comme précision et rappel se compensent, on veut souvent <strong>une seule note</strong> qui tienne compte des deux. C'est le <strong>F1</strong> :</p>
+<div class="formula general"><span class="label">Formule générale</span>F1 = 2 × (Précision × Rappel) / (Précision + Rappel)<br>soit, avec les cases du tableau : F1 = 2·VP / (2·VP + FP + FN)</div>
+<div class="formula question"><span class="label">À quelle question répond cette métrique ?</span>Le commissaire est-il bon <em>à la fois</em> pour attraper les triathlètes sans casque (rappel) <em>et</em> pour ne pas arrêter à tort ceux qui en ont un (précision) ?</div>
+<div class="formula"><span class="label">Dans notre exemple</span>2 × (0,83 × 0,80) / (0,83 + 0,80) ≈ <strong>81 %</strong><br>ou : (2 × 48) / (2 × 48 + 10 + 12) = 96 / 118 ≈ <strong>81 %</strong></div>
+<p>Pas besoin de retenir la formule. Ce qu'il faut comprendre, c'est que <strong>ce n'est pas une simple moyenne arithmétique</strong> (on additionne et on divise par 2). C'est une <strong>moyenne harmonique</strong>, qui a une propriété très utile : elle est toujours <strong>tirée vers la plus petite des deux valeurs</strong>. Résultat : <strong>le F1 punit les déséquilibres</strong>.</p>
+<table>
+  <tr>
+    <th class="num">Précision</th>
+    <th class="num">Rappel</th>
+    <th class="num">Moyenne arithmétique</th>
+    <th class="num">F1</th>
+    <th></th>
+  </tr>
+  <tr>
+    <td class="num">83 %</td>
+    <td class="num">80 %</td>
+    <td class="num">81,5 %</td>
+    <td class="num"><strong>81 %</strong></td>
+    <td>équilibré, presque pareil</td>
+  </tr>
+  <tr>
+    <td class="num">100 %</td>
+    <td class="num">10 %</td>
+    <td class="num">55 %</td>
+    <td class="num"><strong>18 %</strong></td>
+    <td>le F1 démasque le problème</td>
+  </tr>
+</table>
+<p>Dans le deuxième cas, le modèle ne sonne presque jamais :</p>
+<ul>
+  <li>quand il sonne, il a toujours raison : c'est la colonne <strong>Précision = 100 %</strong> ;</li>
+  <li>mais il rate 90 % des triathlètes sans casque, il n'en arrête qu'1 sur 10 : c'est la colonne <strong>Rappel = 10 %</strong> ;</li>
+  <li>la colonne <strong>Moyenne arithmétique</strong> donnerait un 55 % flatteur, comme si le modèle était « moyen » ;</li>
+  <li>la colonne <strong>F1</strong>, tirée vers la plus petite des deux valeurs (le rappel), tombe à 18 % et répond « non, ce modèle est mauvais ».</li>
+</ul>
+<p>👉 <strong>Pour avoir un bon F1, il faut être bon des deux côtés à la fois.</strong></p>
+
+<h3>⚠️ Mais le F1 n'est pas toujours la bonne métrique</h3>
+<p>Le F1 donne autant d'importance à la précision qu'au rappel. Or, comme on l'a vu dans la <strong>section 3</strong>, <strong>les deux types d'erreurs ne se valent pas forcément</strong>. Dans certains projets, on ne cherche pas à être « assez bon des deux côtés » : on veut au contraire <strong>favoriser un côté</strong>, quitte à sacrifier l'autre.</p>
+<p>Il ne faut donc pas se tourner par défaut vers le F1. À chaque projet, il faut d'abord se poser la question :</p>
+<div class="callout" style="text-align:center;font-size:1.05rem"><strong>« Qu'est-ce qui m'importe le plus dans ce projet ? Quelle erreur me coûte le plus cher ? »</strong></div>
+<ul>
+  <li><strong>Les deux erreurs sont à peu près aussi graves</strong>, et on cherche le meilleur compromis : on regarde le <strong>F1</strong>.</li>
+  <li><strong>Rater un cas est très grave</strong> (faux négatif) : on favorise le <strong>rappel</strong>. Exemple en médecine : le dépistage d'un cancer. Laisser repartir un malade sans diagnostic peut être dramatique. Une fausse alerte, elle, entraîne simplement des examens complémentaires qui montreront que tout va bien.</li>
+  <li><strong>Les fausses alertes sont très coûteuses</strong> (faux positifs) : on favorise la <strong>précision</strong>. Exemple : le filtre anti-spam, où l'on préfère laisser passer quelques spams plutôt que de perdre un vrai mail important.</li>
+</ul>
+<p>Notre projet de triathlon est du même type que le dépistage médical : un triathlète qui part sans casque est bien plus grave qu'un triathlète arrêté pour rien. C'est pour cela que le <strong>rappel</strong> est la métrique à surveiller en priorité (voir le bilan en section 7).</p>
+```
+:::
+
+::: {.cm-card}
+## 7. Le bilan du projet
+
+```{=html}
+<table>
+  <tr>
+    <th>Métrique</th>
+    <th class="num">Valeur</th>
+    <th>En une phrase</th>
+  </tr>
+  <tr><td>Exactitude</td><td class="num">88 %</td><td>Bon, mais à comparer aux 67 % du modèle idiot</td></tr>
+  <tr><td>Rappel (sans casque)</td><td class="num">80 %</td><td>Il repère 4 personnes en danger sur 5</td></tr>
+  <tr><td>Précision (sans casque)</td><td class="num">83 %</td><td>Quand il alerte, il a raison dans 83 % des cas</td></tr>
+  <tr><td>Spécificité</td><td class="num">92 %</td><td>Il laisse tranquilles presque tous les gens en règle</td></tr>
+  <tr class="highlight-row"><td>F1 (sans casque)</td><td class="num">81 %</td><td>Bon équilibre entre les deux types d'erreurs</td></tr>
+</table>
+<p><strong>Ce qu'on peut en conclure :</strong></p>
+<ul>
+  <li>C'est un <strong>modèle correct et équilibré</strong> : il n'est pas extrême d'un côté ou de l'autre.</li>
+  <li>Il est <strong>meilleur pour reconnaître les gens avec casque</strong> (F1 ≈ 91 % pour cette classe) que ceux sans casque (81 %). C'est logique : il a vu deux fois plus d'exemples avec casque pendant l'apprentissage.</li>
+  <li>Pour un vrai usage de sécurité, <strong>les 12 ratés sont le point faible</strong> du seuil par défaut (50 %). On cherche donc à améliorer le <strong>rappel</strong>, quitte à accepter un peu plus de fausses alertes.</li>
+  <li><strong>Baisser le seuil à 20 % le fait très bien</strong> (voir section 5) : le rappel passe de 80 % à <strong>95 %</strong>, il ne reste que <strong>3 ratés</strong> sur 60, et le F1 monte même de 81 % à <strong>84 %</strong>. Le prix à payer : 19 fausses alertes au lieu de 10, soit environ 1 triathlète en règle sur 6 arrêté pour rien.</li>
+  <li>Pour le triathlon, <strong>ce compromis est le bon</strong> : quelques secondes perdues par des athlètes qui avaient leur casque, c'est bien moins grave qu'un athlète qui part à vélo sans protection.</li>
+  <li>Pour aller encore plus loin, on peut aussi ajouter des photos « sans casque » à l'entraînement, pour que le modèle apprenne mieux à les reconnaître.</li>
+</ul>
+<div class="callout"><strong>Petite précaution :</strong> ici, le seuil a été choisi en regardant les résultats sur le jeu de test. Dans les règles de l'art, on choisit le seuil sur le jeu de <strong>validation</strong>, puis on vérifie une seule fois sur le test. Sinon, le test n'est plus vraiment une « surprise » pour le modèle et les scores risquent d'être un peu trop optimistes.</div>
+```
+:::
+
+::: {.cm-card .cm-key}
+## Le message à retenir
+
+```{=html}
+<p><strong>La matrice de confusion montre <em>quelles</em> erreurs fait le modèle, pas seulement <em>combien</em>.</strong> Et selon le problème, certaines erreurs sont bien plus graves que d'autres. Le score F1 sert à vérifier en un coup d'œil que le modèle n'est pas bon d'un côté et catastrophique de l'autre.</p>
+```
+:::
+
+::: {.cm-card}
+## 🎁 BONUS : voir comment le modèle sépare les deux classes
+
+```{=html}
+<p>La matrice de confusion montre le résultat <strong>après</strong> avoir appliqué le seuil. Mais on peut aussi regarder <strong>avant</strong> le seuil, directement les probabilités que donne le modèle. On trace pour cela deux histogrammes :</p>
+<ul>
+  <li>en <strong style="color:#1f77b4">bleu</strong>, les triathlètes qui ont <strong>leur casque</strong> ;</li>
+  <li>en <strong style="color:#d62728">rouge</strong>, ceux qui <strong>n'en ont pas</strong>.</li>
+</ul>
+<p>En abscisse (x), la probabilité donnée par le modèle que le triathlète soit « sans casque ». En ordonnée (y), le nombre de photos qui ont reçu cette probabilité.</p>
+
+<h3>Le principe</h3>
+<ul>
+  <li><strong>Un modèle parfait</strong> mettrait tout le bleu collé à 0 (« sûr qu'il a un casque ») et tout le rouge collé à 1 (« sûr qu'il n'en a pas »). Les deux « montagnes » seraient bien séparées, et n'importe quel seuil au milieu donnerait zéro erreur.</li>
+  <li><strong>Un modèle qui hésite</strong> a des montagnes qui se <strong>chevauchent</strong> au milieu. C'est dans cette zone de chevauchement que naissent les erreurs.</li>
+  <li><strong>La ligne pointillée, c'est le seuil.</strong> Tout ce qui est à droite devient « Sans casque », tout ce qui est à gauche devient « Casque ». Donc les <strong>barres bleues à droite</strong> de la ligne sont les <strong>fausses alertes (FP)</strong>, et les <strong>barres rouges à gauche</strong> sont les <strong>ratés (FN)</strong>.</li>
+</ul>
+
+<h3>Le code</h3>
+<p>À ajouter juste après la cellule qui génère la matrice de confusion (il réutilise <code>y_true</code> et <code>y_pred_probs</code>) :</p>
+<pre class="code">import numpy as np
+import matplotlib.pyplot as plt
+
+# Mise à plat (y_true et y_pred_probs ont la forme (n, 1))
+probs = y_pred_probs.flatten()            # probabilité d'être "Without Helmet" (classe 1)
+labels = y_true.astype(int).flatten()     # 0 = With Helmet, 1 = Without Helmet
+
+SEUIL = 0.5
+bins = np.linspace(0, 1, 26)              # 25 barres de largeur 0.04 entre 0 et 1
+
+plt.figure(figsize=(9, 5))
+plt.hist(probs[labels == 0], bins=bins, color="tab:blue", alpha=0.6,
+       edgecolor="white", label=f"Avec casque (n={np.sum(labels == 0)})")
+plt.hist(probs[labels == 1], bins=bins, color="tab:red", alpha=0.6,
+       edgecolor="white", label=f"Sans casque (n={np.sum(labels == 1)})")
+
+plt.axvline(SEUIL, color="black", linestyle="--", linewidth=1.5,
+          label=f"Seuil = {SEUIL}")
+
+plt.xlabel("Probabilité prédite d'être « Sans casque »")
+plt.ylabel("Nombre de photos")
+plt.title("Le modèle sépare-t-il bien les deux classes ?")
+plt.xlim(0, 1)
+plt.legend()
+plt.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()</pre>
+
+<h3>Le résultat avec notre modèle</h3>
+<img src="histogramme.png" alt="Histogrammes des probabilités prédites pour les deux classes, avec le seuil à 0,5" class="img-fluid">
+
+<h3>Ce qu'on y lit</h3>
+<ul>
+  <li><strong>Globalement, le modèle sépare bien les deux classes.</strong> La grande majorité du bleu est tout à gauche (76 photos entre 0 et 4 %), et le gros du rouge est tout à droite (près de 1). Le modèle est donc souvent <strong>très sûr de lui, et à raison</strong>.</li>
+  <li><strong>Les ratés (rouge à gauche du seuil)</strong> sont étalés entre 0,1 et 0,5. Ce sont des triathlètes sans casque pour lesquels le modèle hésite. C'est pour cela que <strong>baisser le seuil à 0,2</strong> fonctionne si bien (section 5) : en déplaçant la ligne vers la gauche, on récupère la plupart de ces barres rouges (12 ratés → 3), en n'ajoutant que quelques barres bleues (10 fausses alertes → 19).</li>
+  <li><strong>Les fausses alertes (bleu à droite du seuil)</strong> sont plus surprenantes : certaines sont entre 0,8 et 0,95. Là, le modèle est <strong>très sûr de lui, mais il se trompe</strong>. Aucun réglage raisonnable du seuil ne corrigera ces cas. Ça vaut le coup de regarder ces photos une par une : image floue, casque peu visible, ou même <strong>erreur d'étiquetage</strong> dans le jeu de données.</li>
+</ul>
+<div class="callout">En résumé : la matrice de confusion dit <strong>combien</strong> d'erreurs fait le modèle pour un seuil donné. Cet histogramme montre <strong>pourquoi</strong> : où se trouvent les cas difficiles, et ce qui se passera si on déplace le seuil.</div>
+```
+:::
+:::
