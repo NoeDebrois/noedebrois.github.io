@@ -3,8 +3,8 @@
   description: >
     Streamlit app that analyses a portfolio in euros, following the CFA Level 1 portfolio management topics: efficient
     frontier, CAPM, bond pricing, future cash flows and crisis scenarios. The optimised portfolios are also tested on
-    years they have not seen. The article explains how the app works, with a link to the code.
-  path: projects/portfolio-management-tool/index.qmd
+    years they have not seen.
+  path: https://github.com/NoeDebrois/Portfolio-Management-Tool
   image: images/projects/portfolio-tool.jpg
   categories: [Portfolio, Python]
 
