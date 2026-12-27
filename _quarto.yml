@@ -25,8 +25,6 @@ website:
         href: https://github.com/NoeDebrois
       - icon: linkedin
         href: https://www.linkedin.com/in/noe-debrois/
-      - icon: rss
-        href: blog.xml
   page-footer:
     center: "© 2026 Noé Debrois · Built with [Quarto](https://quarto.org)"
 
