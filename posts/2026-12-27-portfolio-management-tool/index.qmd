@@ -1,11 +1,11 @@
 ---
 title: "Building a portfolio management demo with Streamlit"
 description: "A web app that analyses a portfolio of stocks and government bonds: how it is built, how its search works, and what each page shows."
-author: "Noé Debrois"
 date: 2026-12-27
-categories: [Portfolio, Python, Streamlit]
+categories: [portfolio management, python, streamlit]
+aliases:
+  - /projects/portfolio-management-tool/
 image: efficient-frontier.png
-title-block-banner: true
 ---
 
 The Portfolio Management Tool is a demo web app that analyses a portfolio of stocks and government bonds, in euros. You choose the holdings, and nine pages show their risk, their return and what a crisis could do to them.
